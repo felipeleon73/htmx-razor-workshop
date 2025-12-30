@@ -1,0 +1,40 @@
+name: Build EPUB from external repo
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "0 3 * * *"  # ogni notte alle 03:00 UTC
+
+jobs:
+  build-epub:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout builder repo (this repo)
+        uses: actions/checkout@v4
+
+      - name: Checkout external public repo (htmx workshop)
+        uses: actions/checkout@v4
+        with:
+          repository: cwoodruff/htmx-razor-workshop
+          path: source
+
+      - name: Install pandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+
+      - name: Build EPUB from Markdown
+        working-directory: source/docs
+        run: |
+          pandoc *.md \
+            -f markdown -t epub -s \
+            -o ../../book.epub \
+            --metadata title="HTMX Razor Workshop" \
+            --metadata author="Chris Woodruff"
+
+      - name: Upload EPUB as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: htmx-workshop-epub
+          path: book.epub
